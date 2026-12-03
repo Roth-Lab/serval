@@ -184,3 +184,7 @@ cython_debug/
 examples/fishsim_nov2026_clean/histograms/fov_0-z_0.npy
 examples/fishsim_nov2026_clean/scaled_fit.pkl
 examples/fishsim_nov2026_clean/scaled_spots.csv.gz
+*.gz
+*.pkl
+examples/fishsim_nov2026_clean_overlap_post_code_fix/groundtruth_emitters.tsv
+examples/fishsim_nov2026_clean_nooverlap_post_code_fix/groundtruth_emitters.tsv
