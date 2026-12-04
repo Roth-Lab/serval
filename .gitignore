@@ -188,3 +188,5 @@ examples/fishsim_nov2026_clean/scaled_spots.csv.gz
 *.pkl
 examples/fishsim_nov2026_clean_overlap_post_code_fix/groundtruth_emitters.tsv
 examples/fishsim_nov2026_clean_nooverlap_post_code_fix/groundtruth_emitters.tsv
+*.npy
+*.tif
