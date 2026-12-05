@@ -210,31 +210,36 @@ def main(config):
 
     pipeline = DaskDecodingPipeline(decoder, img_transforms)
 
-    # Save preprocessed images for AnglerFISH
+    # Save preprocessed images (FISHsim-simulated or MERFISH) for AnglerFISH 
     if config.get("save_preprocessed_images", False):
-    
+
         preprocessed_dir = results_dir / "preprocessed_images"
-    
+        
         preprocessed_dir.mkdir(parents=True, exist_ok=True)
     
         preprocessed_imgs = pipeline.transform(list(spot_imgs.values()))
     
         def save_preprocessed_image(img, out_file):
-    
             tifffile.imwrite(out_file, img.imgs, photometric="minisblack")
     
         save_tasks = []
     
-        for (fov, z), img in zip(spot_imgs.keys(), preprocessed_imgs):
+        for key, img in zip(spot_imgs.keys(), preprocessed_imgs):
     
-            out_file = preprocessed_dir / f"img_{fov:03d}.tif"
+            if config.get("simulated", False):
+                fov = key
+                filename = f"img_{fov:03d}.tif"
+            else:
+                fov, z = key
+                filename = f"img_{fov:03d}_{z:02d}.tif"
     
+            out_file = preprocessed_dir / filename
             save_tasks.append(dask.delayed(save_preprocessed_image)(img, out_file))
     
         print("Saving preprocessed images...")
-    
-        dask.compute(save_tasks)
-    
+        
+        dask.compute(*save_tasks)
+        
         print("Finished saving preprocessed images.")
 
 
