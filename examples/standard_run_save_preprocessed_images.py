@@ -224,13 +224,11 @@ def main(config):
     
         save_tasks = []
     
-        for key, img in zip(spot_imgs.keys(), preprocessed_imgs):
+        for (fov, z), img in zip(spot_imgs.keys(), preprocessed_imgs):
     
             if config.get("simulated", False):
-                fov = key
                 filename = f"img_{fov:03d}.tif"
             else:
-                fov, z = key
                 filename = f"img_{fov:03d}_{z:02d}.tif"
     
             out_file = preprocessed_dir / filename
@@ -351,8 +349,10 @@ def load_init_scaling_factors(imgs, img_transforms, results_dir):
 
     def compute_and_save_histograms(img, out_file):
         hist = get_imgs_hist(img, img_transforms)
-
-        np.save(out_file, hist)
+    
+        temp_file = out_file.with_suffix(".tmp.npy")
+        np.save(temp_file, hist)
+        os.replace(temp_file, out_file)
 
     #cache_dir = results_dir.joinpath("histograms")
     cache_dir = pathlib.Path(results_dir)
@@ -362,9 +362,17 @@ def load_init_scaling_factors(imgs, img_transforms, results_dir):
     imgs_to_process = []
 
     for fov, z in imgs:
-        if not get_cache_file(fov, z).exists():
-            imgs_to_process.append(dask.delayed(compute_and_save_histograms)(imgs[(fov, z)], get_cache_file(fov, z)))
-
+        cache_file = get_cache_file(fov, z)
+    
+        if cache_file.exists():
+            try:
+                np.load(cache_file, allow_pickle=True)
+                continue
+            except (ValueError, OSError, EOFError):
+                print(f"Corrupted histogram: {cache_file}")
+    
+        imgs_to_process.append(dask.delayed(compute_and_save_histograms)(imgs[(fov, z)], cache_file))
+    
     dask.compute(imgs_to_process)
 
     keys = list(imgs.keys())
